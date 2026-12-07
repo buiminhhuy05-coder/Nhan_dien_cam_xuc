@@ -29,13 +29,17 @@ webcam/
 ```
 
 ## Cách chạy dự án
-1. Cài đặt thư viện:
+1. Tạo môi trường ảo và cài đầy đủ thư viện cần thiết:
    ```bash
    python -m venv .venv
    .venv\Scripts\activate
    pip install -r requirements.txt
    ```
-2. (Tùy chọn) Bật MongoDB tại `mongodb://localhost:27017` (database: `camera`). Nếu chưa bật, ứng dụng tự lưu lịch sử tạm trên RAM.
+   Hoặc cài nhanh bằng 1 lệnh:
+   ```bash
+   pip install flask torch torchvision ultralytics opencv-python numpy pillow pymongo
+   ```
+2. (Tùy chọn) Bật MongoDB tại `mongodb://localhost:50000/` (database: `camera`, tự động dự phòng cổng `27017` hoặc lưu RAM nếu chưa bật).
 3. Chạy máy chủ Flask:
    ```bash
    python app.py

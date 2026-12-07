@@ -83,13 +83,14 @@ face_detector = cv2.FaceDetectorYN.create(
 
 
 # ==========================================
-# 2. KẾT NỐI MONGODB (localhost:27017, DB: camera)
+# 2. KẾT NỐI MONGODB (localhost:50000, DB: camera)
 # ==========================================
 memory_logs = []
 mongo_collection = None
 MONGO_DB_NAME = "camera"
 
 for uri in (
+    "mongodb://localhost:50000/",
     "mongodb://localhost:27017/",
     "mongodb://admin:password123@localhost:27017/?authSource=admin",
 ):
