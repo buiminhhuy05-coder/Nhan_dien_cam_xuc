@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nhận Diện Cảm Xúc Khuôn Mặt - Nhóm 10</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #f4f6f9;
+        color: #1f2937;
+        padding: 18px;
+      }
+      .header {
+        max-width: 1180px;
+        margin: 0 auto 16px;
+        background: #ffffff;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 14px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .header h1 { font-size: 19px; color: #111827; }
+      .header p { font-size: 13px; color: #6b7280; margin-top: 3px; }
+      .db-status {
+        font-size: 13px;
+        font-weight: bold;
+        padding: 5px 12px;
+        border-radius: 6px;
+        background: #e5e7eb;
+        color: #374151;
+      }
+
+      .layout {
+        max-width: 1180px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 16px;
+      }
+      @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+
+      .card {
+        background: #ffffff;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 16px;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid #e5e7eb;
+        padding-bottom: 10px;
+      }
+      button {
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid #d1d5db;
+        background: #f9fafb;
+        color: #374151;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      button:hover { background: #f3f4f6; }
+      .tab-btn.active {
+        background: #2563eb;
+        color: #ffffff;
+        border-color: #2563eb;
+      }
+      .btn-green { background: #16a34a; color: #ffffff; border-color: #16a34a; }
+      .btn-green:hover { background: #15803d; }
+      .btn-red { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+      .btn-red:hover { background: #b91c1c; }
+
+      .toolbar {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 14px;
+      }
+      .canvas-wrap {
+        background: #111827;
+        border-radius: 6px;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      canvas#canvas { max-width: 100%; display: block; }
+
+      /* Bảng so sánh 2 mô hình đặt cạnh nhau */
+      .compare-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .model-box {
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        padding: 12px;
+        background: #f9fafb;
+      }
+      .model-box.cnn { border-top: 4px solid #16a34a; }
+      .model-box.yolo { border-top: 4px solid #2563eb; }
+      .model-title { font-size: 13px; font-weight: bold; color: #4b5563; margin-bottom: 6px; }
+      .model-emotion { font-size: 20px; font-weight: bold; color: #111827; }
+      .model-meta { font-size: 13px; color: #6b7280; margin-top: 4px; }
+
+      .fps-line {
+        margin-top: 10px;
+        font-size: 13px;
+        color: #4b5563;
+        display: flex;
+        justify-content: space-between;
+      }
+      .gt-box {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid #d1d5db;
+        background: #f8fafc;
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .tag-ok {
+        background: #dcfce7;
+        color: #166534;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-weight: bold;
+        font-size: 13px;
+      }
+      .tag-fail {
+        background: #fee2e2;
+        color: #991b1b;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-weight: bold;
+        font-size: 13px;
+      }
+      select {
+        padding: 7px 10px;
+        border-radius: 6px;
+        border: 1px solid #d1d5db;
+        background: #ffffff;
+        font-size: 13px;
+      }
+
+      .chart-box {
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        padding: 12px;
+        margin-top: 12px;
+        background: #ffffff;
+      }
+      .chart-box h3 { font-size: 14px; color: #374151; margin-bottom: 8px; }
+      .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div>
+        <h1>Ứng Dụng Web Nhận Diện Cảm Xúc Khuôn Mặt</h1>
+        <p>Nhóm 10: Bùi Minh Huy &amp; Nguyễn Gia Khang — So sánh song song Custom CNN (FER2013) &amp; YOLOv11 (AffectNet)</p>
+      </div>
+      <div class="db-status" id="dbBadge">Lưu trữ: Đang kiểm tra...</div>
+    </div>
+
+    <div class="layout">
+      <!-- CỘT TRÁI: UPLOAD ẢNH / WEBCAM + SO SÁNH 2 MÔ HÌNH SONG SONG -->
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" id="tabTest" onclick="switchTab('test')">Cấp 1: Tập Test chưa học</button>
+          <button class="tab-btn" id="tabUpload" onclick="switchTab('upload')">Cấp 2: Upload Ảnh</button>
+          <button class="tab-btn" id="tabWebcam" onclick="switchTab('webcam')">Cấp 3: Webcam Live</button>
+        </div>
+
+        <div id="panelTest" class="toolbar">
+          <select id="testDatasetSelect">
+            <option value="fer2013">FER-2013 PrivateTest (3.589 ảnh chưa học)</option>
+            <option value="affectnet">AffectNet Val (949 ảnh chưa học)</option>
+          </select>
+          <button class="btn-green" onclick="runTestSample()">Random ảnh chưa học</button>
+        </div>
+
+        <div id="panelUpload" class="toolbar" style="display: none;">
+          <span>Chọn hình ảnh từ máy tính:</span>
+          <input type="file" id="fileInput" accept="image/*" />
+        </div>
+
+        <div id="panelWebcam" class="toolbar" style="display: none;">
+          <button class="btn-green" id="btnStartCam" onclick="startCamera()">Bật Webcam</button>
+          <button class="btn-red" id="btnStopCam" onclick="stopCamera()" style="display: none;">Dừng Webcam</button>
+          <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" id="autoLogCheck" />
+            <span>Tự động lưu lịch sử (2s/lần)</span>
+          </label>
+        </div>
+
+        <video id="video" autoplay playsinline muted style="display: none;"></video>
+        <div class="canvas-wrap">
+          <canvas id="canvas" width="640" height="480"></canvas>
+        </div>
+
+        <div class="fps-line">
+          <span id="faceStatus">Trạng thái: Bấm "Random ảnh chưa học" để kiểm tra Cấp độ 1</span>
+          <span id="perfText">FPS: — | Tổng xử lý: — ms</span>
+        </div>
+
+        <div id="groundTruthBox" class="gt-box" style="display: none;"></div>
+
+        <!-- Kết quả 2 mô hình chạy song song -->
+        <div class="compare-grid">
+          <div class="model-box cnn">
+            <div class="model-title">Mô hình 1: Custom CNN (FER2013)</div>
+            <div class="model-emotion" id="cnnEmotion">—</div>
+            <div class="model-meta" id="cnnMeta">Độ tin cậy: — | Thời gian: — ms</div>
+          </div>
+          <div class="model-box yolo">
+            <div class="model-title">Mô hình 2: YOLOv11 (AffectNet)</div>
+            <div class="model-emotion" id="yoloEmotion">—</div>
+            <div class="model-meta" id="yoloMeta">Độ tin cậy: — | Thời gian: — ms</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CỘT PHẢI: BIỂU ĐỒ CHART.JS -->
+      <div class="card">
+        <div class="summary-row">
+          <div>
+            <strong>Thống kê lịch sử</strong> (<span id="totalLogs">0</span> lượt)
+          </div>
+          <button onclick="clearLogs()" style="padding: 5px 10px; font-size: 12px;">Xóa lịch sử</button>
+        </div>
+
+        <div class="chart-box">
+          <h3>Phân bố cảm xúc (Custom CNN vs YOLOv11)</h3>
+          <canvas id="doughnutChart" height="190"></canvas>
+        </div>
+
+        <div class="chart-box">
+          <h3>So sánh độ tin cậy theo thời gian (%)</h3>
+          <canvas id="timelineChart" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+      const video = document.getElementById("video");
+      const dbBadge = document.getElementById("dbBadge");
+      const faceStatus = document.getElementById("faceStatus");
+      const perfText = document.getElementById("perfText");
+
+      const EMOTION_COLORS = {
+        Happy: "#16a34a",
+        Sad: "#2563eb",
+        Angry: "#dc2626",
+        Surprise: "#d97706",
+        Neutral: "#6b7280",
+        Fear: "#7c3aed",
+        Disgust: "#ea580c",
+        Contempt: "#0d9488",
+      };
+
+      let currentTab = "test";
+      let camStream = null;
+      let camRunning = false;
+      let isPredicting = false;
+      let lastFaces = [];
+      let fpsFrames = 0;
+      let fpsLastTime = performance.now();
+      let currentFps = 0;
+      let lastLogTime = 0;
+
+      function switchTab(tab) {
+        currentTab = tab;
+        if (camRunning) stopCamera();
+        lastFaces = [];
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        document.getElementById("tabTest").classList.toggle("active", tab === "test");
+        document.getElementById("tabUpload").classList.toggle("active", tab === "upload");
+        document.getElementById("tabWebcam").classList.toggle("active", tab === "webcam");
+        document.getElementById("panelTest").style.display = tab === "test" ? "flex" : "none";
+        document.getElementById("panelUpload").style.display = tab === "upload" ? "flex" : "none";
+        document.getElementById("panelWebcam").style.display = tab === "webcam" ? "flex" : "none";
+        if (tab !== "test") {
+          document.getElementById("groundTruthBox").style.display = "none";
+        }
+        if (tab === "test") {
+          faceStatus.innerText = 'Trạng thái: Bấm "Random ảnh chưa học" để kiểm tra Cấp độ 1';
+        } else if (tab === "upload") {
+          faceStatus.innerText = "Trạng thái: Chọn ảnh để kiểm tra";
+        } else {
+          faceStatus.innerText = "Trạng thái: Nhấn Bật Webcam";
+        }
+      }
+
+      async function runTestSample() {
+        const dataset = document.getElementById("testDatasetSelect").value;
+        faceStatus.innerText = "Đang lấy ngẫu nhiên 1 ảnh chưa học...";
+        const res = await fetch("/api/test-sample", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataset }),
+        });
+        const data = await res.json();
+        if (data.error) {
+          faceStatus.innerText = "Lỗi: " + data.error;
+          return;
+        }
+
+        // Vẽ ảnh mẫu vào giữa khung canvas 640x480
+        const img = new Image();
+        img.onload = () => {
+          ctx.fillStyle = "#111827";
+          ctx.fillRect(0, 0, 640, 480);
+          const size = 360;
+          ctx.drawImage(img, (640 - size) / 2, (480 - size) / 2, size, size);
+        };
+        img.src = data.image;
+
+        dbBadge.innerText = `Lưu trữ: ${data.db_mode}`;
+        faceStatus.innerText = `${data.sample_id} (trong tổng ${data.pool_size} ảnh chưa học)`;
+        perfText.innerText = `FPS: — | Tổng xử lý: ${data.total_ms} ms`;
+
+        document.getElementById("cnnEmotion").innerText = data.cnn.emotion;
+        document.getElementById("cnnMeta").innerText = `Độ tin cậy: ${data.cnn.confidence}% | Thời gian: ${data.cnn_ms} ms`;
+        document.getElementById("yoloEmotion").innerText = data.yolo.emotion;
+        document.getElementById("yoloMeta").innerText = `Độ tin cậy: ${data.yolo.confidence}% | Thời gian: ${data.yolo_ms} ms`;
+
+        const gtBox = document.getElementById("groundTruthBox");
+        gtBox.style.display = "flex";
+        gtBox.innerHTML = `
+          <div>Nhãn thật (Ground Truth): <strong>${data.ground_truth}</strong></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="${data.cnn.correct ? "tag-ok" : "tag-fail"}">CNN: ${data.cnn.correct ? "ĐÚNG" : "SAI"}</span>
+            <span class="${data.yolo.correct ? "tag-ok" : "tag-fail"}">YOLOv11: ${data.yolo.correct ? "ĐÚNG" : "SAI"}</span>
+          </div>
+        `;
+
+        await saveLog({ cnn: data.cnn, yolo: data.yolo }, "test_cap1");
+      }
+
+      function drawFacesOnCanvas(faces) {
+        faces.forEach((f) => {
+          const b = f.box;
+          ctx.strokeStyle = "#16a34a";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(b.x, b.y, b.w, b.h);
+
+          const text1 = `CNN: ${f.cnn.emotion} (${f.cnn.confidence}%)`;
+          const text2 = `YOLO: ${f.yolo.emotion} (${f.yolo.confidence}%)`;
+          ctx.font = "bold 13px Arial";
+          const wBox = Math.max(ctx.measureText(text1).width, ctx.measureText(text2).width) + 14;
+          const yBox = b.y > 42 ? b.y - 42 : b.y;
+
+          ctx.fillStyle = "rgba(17, 24, 39, 0.85)";
+          ctx.fillRect(b.x, yBox, wBox, 38);
+
+          ctx.fillStyle = "#4ade80";
+          ctx.fillText(text1, b.x + 7, yBox + 15);
+          ctx.fillStyle = "#60a5fa";
+          ctx.fillText(text2, b.x + 7, yBox + 32);
+        });
+      }
+
+      function updateCompareCards(data, fpsVal) {
+        dbBadge.innerText = `Lưu trữ: ${data.db_mode}`;
+        const fpsLabel = fpsVal !== null ? `${fpsVal}` : "—";
+        perfText.innerText = `FPS: ${fpsLabel} | Tổng xử lý: ${data.total_ms} ms`;
+
+        if (data.results && data.results.length > 0) {
+          const top = data.results[0];
+          faceStatus.innerText = `Phát hiện ${data.results.length} khuôn mặt`;
+          document.getElementById("cnnEmotion").innerText = top.cnn.emotion;
+          document.getElementById("cnnMeta").innerText = `Độ tin cậy: ${top.cnn.confidence}% | Thời gian: ${data.cnn_ms} ms`;
+          document.getElementById("yoloEmotion").innerText = top.yolo.emotion;
+          document.getElementById("yoloMeta").innerText = `Độ tin cậy: ${top.yolo.confidence}% | Thời gian: ${data.yolo_ms} ms`;
+        } else {
+          faceStatus.innerText = "Không tìm thấy khuôn mặt";
+          document.getElementById("cnnEmotion").innerText = "—";
+          document.getElementById("cnnMeta").innerText = "Độ tin cậy: — | Thời gian: — ms";
+          document.getElementById("yoloEmotion").innerText = "—";
+          document.getElementById("yoloMeta").innerText = "Độ tin cậy: — | Thời gian: — ms";
+        }
+      }
+
+      document.getElementById("fileInput").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = async () => {
+            const scale = Math.min(640 / img.width, 480 / img.height);
+            const w = Math.round(img.width * scale);
+            const h = Math.round(img.height * scale);
+            const ox = Math.round((640 - w) / 2);
+            const oy = Math.round((480 - h) / 2);
+
+            ctx.fillStyle = "#111827";
+            ctx.fillRect(0, 0, 640, 480);
+            ctx.drawImage(img, ox, oy, w, h);
+
+            const b64 = canvas.toDataURL("image/jpeg", 0.85);
+            const res = await fetch("/api/predict", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ image: b64 }),
+            });
+            const data = await res.json();
+            updateCompareCards(data, null);
+            if (data.results && data.results.length > 0) {
+              drawFacesOnCanvas(data.results);
+              await saveLog(data.results[0], "upload");
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      async function startCamera() {
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+          video.srcObject = camStream;
+          await video.play();
+          camRunning = true;
+          document.getElementById("btnStartCam").style.display = "none";
+          document.getElementById("btnStopCam").style.display = "inline-block";
+          requestAnimationFrame(webcamLoop);
+        } catch (err) {
+          alert("Không thể mở Webcam! Vui lòng cấp quyền camera.");
+        }
+      }
+
+      function stopCamera() {
+        camRunning = false;
+        if (camStream) {
+          camStream.getTracks().forEach((t) => t.stop());
+          camStream = null;
+        }
+        document.getElementById("btnStartCam").style.display = "inline-block";
+        document.getElementById("btnStopCam").style.display = "none";
+      }
+
+      function webcamLoop() {
+        if (!camRunning) return;
+        ctx.drawImage(video, 0, 0, 640, 480);
+        drawFacesOnCanvas(lastFaces);
+
+        fpsFrames++;
+        const now = performance.now();
+        if (now - fpsLastTime >= 1000) {
+          currentFps = fpsFrames;
+          fpsFrames = 0;
+          fpsLastTime = now;
+        }
+
+        if (!isPredicting) sendWebcamFrame();
+        requestAnimationFrame(webcamLoop);
+      }
+
+      async function sendWebcamFrame() {
+        isPredicting = true;
+        try {
+          const b64 = canvas.toDataURL("image/jpeg", 0.65);
+          const res = await fetch("/api/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: b64 }),
+          });
+          const data = await res.json();
+          lastFaces = data.results || [];
+          updateCompareCards(data, currentFps);
+
+          if (lastFaces.length > 0 && document.getElementById("autoLogCheck").checked && Date.now() - lastLogTime >= 2000) {
+            lastLogTime = Date.now();
+            await saveLog(lastFaces[0], "webcam");
+          }
+        } finally {
+          isPredicting = false;
+        }
+      }
+
+      async function saveLog(face, source) {
+        await fetch("/api/logs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            cnn_emotion: face.cnn.emotion,
+            cnn_conf: face.cnn.confidence,
+            yolo_emotion: face.yolo.emotion,
+            yolo_conf: face.yolo.confidence,
+            source,
+          }),
+        });
+        await loadAnalytics();
+      }
+
+      async function clearLogs() {
+        await fetch("/api/logs", { method: "DELETE" });
+        await loadAnalytics();
+      }
+
+      const doughnutChart = new Chart(document.getElementById("doughnutChart"), {
+        type: "doughnut",
+        data: { labels: [], datasets: [{ data: [], backgroundColor: [] }] },
+        options: { plugins: { legend: { position: "right" } } },
+      });
+
+      const timelineChart = new Chart(document.getElementById("timelineChart"), {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [
+            { label: "Custom CNN (%)", data: [], borderColor: "#16a34a", tension: 0.25, fill: false },
+            { label: "YOLOv11 (%)", data: [], borderColor: "#2563eb", tension: 0.25, fill: false },
+          ],
+        },
+        options: { scales: { y: { min: 0, max: 100 } } },
+      });
+
+      async function loadAnalytics() {
+        const res = await fetch("/api/analytics");
+        const data = await res.json();
+        dbBadge.innerText = `Lưu trữ: ${data.db_mode}`;
+        document.getElementById("totalLogs").innerText = data.total;
+
+        const labels = Object.keys(data.cnn_counts);
+        doughnutChart.data.labels = labels;
+        doughnutChart.data.datasets[0].data = labels.map((l) => data.cnn_counts[l]);
+        doughnutChart.data.datasets[0].backgroundColor = labels.map((l) => EMOTION_COLORS[l] || "#6b7280");
+        doughnutChart.update();
+
+        timelineChart.data.labels = data.timeline.map((t) => t.timestamp);
+        timelineChart.data.datasets[0].data = data.timeline.map((t) => t.cnn_conf);
+        timelineChart.data.datasets[1].data = data.timeline.map((t) => t.yolo_conf);
+        timelineChart.update();
+      }
+
+      loadAnalytics();
+    </script>
+  </body>
+</html>
