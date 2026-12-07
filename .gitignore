@@ -1,0 +1,18 @@
+# Môi trường ảo & cache Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Bộ dữ liệu kích thước lớn (tải từ Kaggle đặt vào thư mục datasets/)
+datasets/
+
+# File trọng số cũ không sử dụng trong app.py
+models/yolo11n.pt
+models/haarcascade_frontalface_default.xml
+
+# File hệ thống / IDE
+.vscode/
+.DS_Store
+Thumbs.db
